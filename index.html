@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Kim Kimle?</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        gap: 0.75rem;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        text-align: center;
+        font:
+          1.125rem/1.5 system-ui,
+          sans-serif;
+        color: #f6f3fa;
+        background: #1d1a26;
+      }
+      h1 {
+        margin: 0;
+        font-size: 2.25rem;
+        letter-spacing: -0.03em;
+      }
+      p {
+        margin: 0;
+        max-width: 26rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Kim Kimle?</h1>
+    <p id="status" role="status">Das Spiel wird geöffnet …</p>
+    <noscript
+      ><p>Bitte schalte JavaScript ein, damit das Spiel öffnet.</p></noscript
+    >
+    <script>
+      // Der Spielrechner legt seinen aktuellen Link im Zweig "link" ab.
+      const repo = "infoatbswebdesign/kim-kimle";
+      const quellen = [
+        `https://api.github.com/repos/${repo}/contents/link.txt?ref=link`,
+        `https://raw.githubusercontent.com/${repo}/link/link.txt`,
+      ];
+      const status = document.getElementById("status");
+      async function aktuellerLink() {
+        for (const quelle of quellen) {
+          try {
+            const antwort = await fetch(quelle, {
+              cache: "no-store",
+              headers: { Accept: "application/vnd.github.raw+json" },
+            });
+            const link = (await antwort.text()).trim();
+            if (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(link))
+              return link;
+          } catch {}
+        }
+      }
+      // Ein Bild aus dem Spiel lädt nur, wenn das Spiel wirklich läuft.
+      const laeuft = (link) =>
+        new Promise((fertig) => {
+          const bild = new Image();
+          bild.onload = () => fertig(true);
+          bild.onerror = () => fertig(false);
+          setTimeout(() => fertig(false), 8000);
+          bild.src = `${link}/art/mark.svg?${Date.now()}`;
+        });
+      async function oeffnen() {
+        const link = await aktuellerLink();
+        if (link && (await laeuft(link))) {
+          const pfad = location.pathname.replace(/^\/kim-kimle\/?/, "/");
+          location.replace(link + pfad + location.search + location.hash);
+          return;
+        }
+        status.textContent =
+          "Das Spiel ist gerade nicht erreichbar. Diese Seite versucht es von selbst weiter. Nach dem Einschalten des Rechners kann es bis zu 15 Minuten dauern.";
+        setTimeout(oeffnen, 20000);
+      }
+      oeffnen();
+    </script>
+  </body>
+</html>
